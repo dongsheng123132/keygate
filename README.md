@@ -1,8 +1,15 @@
-# KeyGate
+# KeyGate — LLM API 分发 & 计费网关
 
 **中文** | [English](#english)
 
-极简 LLM API 分发工具，专为 AI 助手管理设计。
+[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
+[![Go](https://img.shields.io/badge/Go-1.21+-blue.svg)](https://golang.org)
+[![SQLite](https://img.shields.io/badge/DB-SQLite-lightgrey.svg)](https://sqlite.org)
+[![Platform](https://img.shields.io/badge/platform-linux%20%7C%20docker-informational.svg)](#)
+
+极简 LLM API Key 分发与计费工具，专为 **AI 助手（Claude Code 等）管理**设计。无需 MySQL / Redis，单二进制部署，REST API 优先，20MB 内存。
+
+> 厌倦了 new-api / one-api 繁重的 Web UI 运维？KeyGate 让 AI 通过 curl 管理一切。
 
 - **单二进制 + SQLite**，无需 MySQL / Redis
 - **~20MB 内存**，轻松跑在 2GB 小机器上
@@ -207,11 +214,18 @@ MIT
 
 <a name="english"></a>
 
-# KeyGate
+# KeyGate — LLM API Distribution & Billing Gateway
 
-[中文](#keygate) | **English**
+[中文](#keygate--llm-api-分发--计费网关) | **English**
 
-A minimal LLM API distribution tool designed to be managed by AI assistants.
+[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
+[![Go](https://img.shields.io/badge/Go-1.21+-blue.svg)](https://golang.org)
+[![SQLite](https://img.shields.io/badge/DB-SQLite-lightgrey.svg)](https://sqlite.org)
+[![Platform](https://img.shields.io/badge/platform-linux%20%7C%20docker-informational.svg)](#)
+
+A minimal LLM API key distribution and billing tool designed to be managed by **AI agents (Claude Code, etc.)**. No MySQL or Redis, single binary, REST API first, 20MB memory.
+
+> Tired of heavy web-UI ops in new-api / one-api? KeyGate lets your AI manage everything via curl.
 
 - **Single binary + SQLite** — no MySQL or Redis required
 - **~20MB memory** — runs comfortably on a 2GB VPS
