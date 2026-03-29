@@ -1,0 +1,16 @@
+services:
+  keygate:
+    build: .
+    container_name: keygate
+    restart: unless-stopped
+    ports:
+      - "3001:3001"
+    volumes:
+      - ./data:/app/data
+    environment:
+      - DB_PATH=/app/data/keygate.db
+      - ADDR=:3001
+      - GIN_MODE=release
+      - ADMIN_KEY=${ADMIN_KEY}
+      - DEEPSEEK_API_KEY=${DEEPSEEK_API_KEY}
+      - QWEN_API_KEY=${QWEN_API_KEY}

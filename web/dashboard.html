@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KeyGate - 控制台</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #f5f5f5; }
+  .nav { background: #111; color: #fff; padding: 0 24px; height: 52px; display: flex; align-items: center; justify-content: space-between; }
+  .nav h1 { font-size: 16px; font-weight: 700; }
+  .nav a { color: #aaa; font-size: 13px; text-decoration: none; margin-left: 20px; cursor: pointer; }
+  .nav a:hover { color: #fff; }
+  .main { max-width: 700px; margin: 40px auto; padding: 0 16px; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 32px; }
+  .stat { background: #fff; border-radius: 12px; padding: 24px; box-shadow: 0 1px 8px rgba(0,0,0,.06); }
+  .stat .label { font-size: 13px; color: #888; margin-bottom: 8px; }
+  .stat .value { font-size: 28px; font-weight: 700; }
+  .stat .value.green { color: #22863a; }
+  .stat .value.blue { color: #0366d6; }
+  .section { background: #fff; border-radius: 12px; padding: 24px; box-shadow: 0 1px 8px rgba(0,0,0,.06); margin-bottom: 16px; }
+  .section h2 { font-size: 15px; font-weight: 600; margin-bottom: 16px; }
+  .key-box { background: #f6f8fa; border-radius: 8px; padding: 12px 14px; font-family: monospace; font-size: 13px; color: #333; word-break: break-all; display: flex; justify-content: space-between; align-items: center; }
+  .copy-btn { background: none; border: 1px solid #ddd; border-radius: 6px; padding: 4px 10px; font-size: 12px; cursor: pointer; color: #555; flex-shrink: 0; margin-left: 12px; }
+  .copy-btn:hover { background: #f0f0f0; }
+  .btn { display: inline-block; background: #111; color: #fff; border: none; border-radius: 8px; padding: 10px 20px; font-size: 14px; cursor: pointer; text-decoration: none; }
+  .btn:hover { background: #333; }
+  .btn.outline { background: none; border: 1px solid #ddd; color: #333; }
+  .btn.outline:hover { background: #f5f5f5; }
+</style>
+</head>
+<body>
+<nav class="nav">
+  <h1>🔑 KeyGate</h1>
+  <div>
+    <a href="/recharge">充值</a>
+    <a onclick="logout()">退出</a>
+  </div>
+</nav>
+<div class="main">
+  <div class="grid">
+    <div class="stat">
+      <div class="label">剩余余额</div>
+      <div class="value green" id="balance">--</div>
+    </div>
+    <div class="stat">
+      <div class="label">累计消费</div>
+      <div class="value blue" id="used">--</div>
+    </div>
+  </div>
+  <div class="section">
+    <h2>我的 API Key</h2>
+    <div class="key-box">
+      <span id="keyval">加载中...</span>
+      <button class="copy-btn" onclick="copyKey()">复制</button>
+    </div>
+    <p style="font-size:12px;color:#888;margin-top:10px;">使用此 Key 访问 API，请求地址：<code id="base-url"></code></p>
+  </div>
+  <div class="section">
+    <h2>快速开始</h2>
+    <pre id="example" style="background:#f6f8fa;border-radius:8px;padding:14px;font-size:12px;overflow:auto;line-height:1.6;color:#333"></pre>
+  </div>
+  <div style="text-align:center;margin-top:24px;">
+    <a href="/recharge" class="btn">充值余额</a>
+  </div>
+</div>
+<script>
+const key = localStorage.getItem('kg_key');
+if (!key) location.href = '/';
+
+document.getElementById('keyval').textContent = key;
+document.getElementById('base-url').textContent = location.origin;
+document.getElementById('example').textContent =
+`curl ${location.origin}/v1/chat/completions \\
+  -H "Authorization: Bearer ${key}" \\
+  -H "Content-Type: application/json" \\
+  -d '{
+    "model": "deepseek-chat",
+    "messages": [{"role": "user", "content": "Hello"}]
+  }'`;
+
+async function load() {
+  try {
+    const res = await fetch('/api/user/info', { headers: { 'Authorization': 'Bearer ' + key } });
+    if (!res.ok) { logout(); return; }
+    const d = await res.json();
+    document.getElementById('balance').textContent = '$' + d.balance.toFixed(4);
+    document.getElementById('used').textContent = '$' + d.used.toFixed(4);
+  } catch {}
+}
+
+function copyKey() {
+  navigator.clipboard.writeText(key);
+  document.querySelector('.copy-btn').textContent = '已复制';
+  setTimeout(() => document.querySelector('.copy-btn').textContent = '复制', 1500);
+}
+
+function logout() {
+  localStorage.removeItem('kg_key');
+  location.href = '/';
+}
+
+load();
+</script>
+</body>
+</html>

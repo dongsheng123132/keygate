@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KeyGate - 充值</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #f5f5f5; }
+  .nav { background: #111; color: #fff; padding: 0 24px; height: 52px; display: flex; align-items: center; justify-content: space-between; }
+  .nav h1 { font-size: 16px; font-weight: 700; }
+  .nav a { color: #aaa; font-size: 13px; text-decoration: none; margin-left: 20px; cursor: pointer; }
+  .nav a:hover { color: #fff; }
+  .main { max-width: 480px; margin: 60px auto; padding: 0 16px; }
+  .card { background: #fff; border-radius: 12px; padding: 32px; box-shadow: 0 1px 8px rgba(0,0,0,.06); }
+  h2 { font-size: 18px; font-weight: 700; margin-bottom: 8px; }
+  .sub { font-size: 14px; color: #888; margin-bottom: 28px; }
+  label { display: block; font-size: 13px; color: #444; margin-bottom: 6px; }
+  input { width: 100%; border: 1px solid #ddd; border-radius: 8px; padding: 12px 14px; font-size: 15px; outline: none; transition: border .2s; letter-spacing: 1px; }
+  input:focus { border-color: #333; }
+  button { width: 100%; background: #111; color: #fff; border: none; border-radius: 8px; padding: 13px; font-size: 15px; cursor: pointer; margin-top: 16px; transition: background .2s; }
+  button:hover { background: #333; }
+  button:disabled { background: #999; cursor: not-allowed; }
+  .msg { margin-top: 16px; padding: 12px 16px; border-radius: 8px; font-size: 14px; display: none; }
+  .msg.ok { background: #f0fff4; color: #276749; border: 1px solid #9ae6b4; }
+  .msg.err { background: #fff5f5; color: #c53030; border: 1px solid #feb2b2; }
+  .back { display: block; text-align: center; margin-top: 20px; font-size: 13px; color: #888; text-decoration: none; }
+  .back:hover { color: #333; }
+</style>
+</head>
+<body>
+<nav class="nav">
+  <h1>🔑 KeyGate</h1>
+  <div>
+    <a href="/dashboard">控制台</a>
+    <a onclick="logout()">退出</a>
+  </div>
+</nav>
+<div class="main">
+  <div class="card">
+    <h2>充值</h2>
+    <p class="sub">输入充值码，余额将立即到账</p>
+    <label>充值码</label>
+    <input id="code" type="text" placeholder="KG-XXXXXXXXXXXXXXXX" autocomplete="off" autofocus>
+    <button id="btn" onclick="recharge()">确认充值</button>
+    <div class="msg" id="msg"></div>
+    <a href="/dashboard" class="back">← 返回控制台</a>
+  </div>
+</div>
+<script>
+const key = localStorage.getItem('kg_key');
+if (!key) location.href = '/';
+
+async function recharge() {
+  const code = document.getElementById('code').value.trim().toUpperCase();
+  const msg = document.getElementById('msg');
+  const btn = document.getElementById('btn');
+  if (!code) return;
+
+  btn.disabled = true;
+  btn.textContent = '处理中...';
+  msg.style.display = 'none';
+
+  try {
+    const res = await fetch('/api/user/recharge', {
+      method: 'POST',
+      headers: { 'Authorization': 'Bearer ' + key, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ code })
+    });
+    const d = await res.json();
+    if (!res.ok) throw new Error(d.error || '充值失败');
+    msg.className = 'msg ok';
+    msg.textContent = `充值成功！已到账 $${d.recharged.toFixed(2)}`;
+    msg.style.display = 'block';
+    document.getElementById('code').value = '';
+  } catch (e) {
+    msg.className = 'msg err';
+    msg.textContent = e.message;
+    msg.style.display = 'block';
+  } finally {
+    btn.disabled = false;
+    btn.textContent = '确认充值';
+  }
+}
+
+document.getElementById('code').addEventListener('keydown', e => e.key === 'Enter' && recharge());
+
+function logout() {
+  localStorage.removeItem('kg_key');
+  location.href = '/';
+}
+</script>
+</body>
+</html>
