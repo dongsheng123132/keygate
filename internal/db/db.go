@@ -4,7 +4,7 @@ import (
 	"database/sql"
 	"time"
 
-	_ "github.com/mattn/go-sqlite3"
+	_ "modernc.org/sqlite"
 )
 
 type DB struct {
@@ -43,7 +43,7 @@ type Log struct {
 }
 
 func Init(path string) (*DB, error) {
-	sqldb, err := sql.Open("sqlite3", path+"?_journal=WAL&_timeout=5000")
+	sqldb, err := sql.Open("sqlite", path+"?_pragma=journal_mode(WAL)&_pragma=busy_timeout(5000)")
 	if err != nil {
 		return nil, err
 	}
