@@ -4,12 +4,47 @@ import (
 	"net/http"
 	"os"
 	"strings"
+	"sync"
+	"time"
 
 	"github.com/gin-gonic/gin"
 	"github.com/dongsheng123132/keygate/internal/db"
 )
 
 const keyCtx = "key"
+
+// rpmTracker tracks per-key request counts for rate limiting.
+type rpmTracker struct {
+	mu      sync.Mutex
+	counts  map[int64]*window
+}
+
+type window struct {
+	count int
+	reset time.Time
+}
+
+var rpm = &rpmTracker{counts: make(map[int64]*window)}
+
+func (r *rpmTracker) allow(keyID int64, limit int) bool {
+	if limit <= 0 {
+		return true // 0 = unlimited
+	}
+	r.mu.Lock()
+	defer r.mu.Unlock()
+
+	now := time.Now()
+	w, ok := r.counts[keyID]
+	if !ok || now.After(w.reset) {
+		r.counts[keyID] = &window{count: 1, reset: now.Add(time.Minute)}
+		return true
+	}
+	if w.count >= limit {
+		return false
+	}
+	w.count++
+	return true
+}
 
 func Auth(d *db.DB) gin.HandlerFunc {
 	return func(c *gin.Context) {
@@ -19,6 +54,11 @@ func Auth(d *db.DB) gin.HandlerFunc {
 		}
 		if k.Balance <= 0 {
 			c.AbortWithStatusJSON(http.StatusPaymentRequired, gin.H{"error": "insufficient balance"})
+			return
+		}
+		// RPM rate limiting
+		if !rpm.allow(k.ID, k.RPM) {
+			c.AbortWithStatusJSON(http.StatusTooManyRequests, gin.H{"error": "rate limit exceeded"})
 			return
 		}
 		c.Set(keyCtx, k)
@@ -60,6 +100,10 @@ func AdminAuth() gin.HandlerFunc {
 			c.AbortWithStatusJSON(http.StatusServiceUnavailable, gin.H{"error": "ADMIN_KEY not set"})
 			return
 		}
+		if len(adminKey) < 16 {
+			c.AbortWithStatusJSON(http.StatusServiceUnavailable, gin.H{"error": "ADMIN_KEY too short, must be at least 16 characters"})
+			return
+		}
 		token := extractToken(c)
 		if token != adminKey {
 			c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"error": "invalid admin key"})
@@ -82,5 +126,5 @@ func extractToken(c *gin.Context) string {
 	if strings.HasPrefix(auth, "Bearer ") {
 		return strings.TrimPrefix(auth, "Bearer ")
 	}
-	return c.Query("key")
+	return ""
 }

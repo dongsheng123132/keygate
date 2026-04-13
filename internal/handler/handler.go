@@ -140,6 +140,7 @@ func (h *Handler) CreateKey(c *gin.Context) {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
 	}
+	// Only show full key on creation (the only time admin can see it)
 	c.JSON(http.StatusOK, k)
 }
 
@@ -149,7 +150,30 @@ func (h *Handler) ListKeys(c *gin.Context) {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
 	}
-	c.JSON(http.StatusOK, keys)
+	type maskedKey struct {
+		ID        int64   `json:"id"`
+		Key       string  `json:"key"`
+		Name      string  `json:"name"`
+		Balance   float64 `json:"balance"`
+		Used      float64 `json:"used"`
+		RPM       int     `json:"rpm"`
+		Enabled   bool    `json:"enabled"`
+		CreatedAt string  `json:"created_at"`
+	}
+	result := make([]maskedKey, len(keys))
+	for i, k := range keys {
+		result[i] = maskedKey{
+			ID:        k.ID,
+			Key:       maskKey(k.Key),
+			Name:      k.Name,
+			Balance:   k.Balance,
+			Used:      k.Used,
+			RPM:       k.RPM,
+			Enabled:   k.Enabled,
+			CreatedAt: k.CreatedAt.Format("2006-01-02 15:04:05"),
+		}
+	}
+	c.JSON(http.StatusOK, result)
 }
 
 func (h *Handler) UpdateKey(c *gin.Context) {
@@ -223,7 +247,39 @@ func (h *Handler) ListCodes(c *gin.Context) {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
 	}
-	c.JSON(http.StatusOK, codes)
+	type maskedCode struct {
+		ID        int64   `json:"id"`
+		Code      string  `json:"code"`
+		Amount    float64 `json:"amount"`
+		Used      bool    `json:"used"`
+		UsedBy    string  `json:"used_by,omitempty"`
+		UsedAt    string  `json:"used_at,omitempty"`
+		CreatedAt string  `json:"created_at"`
+	}
+	result := make([]maskedCode, len(codes))
+	for i, co := range codes {
+		code := co.Code
+		if !co.Used {
+			code = maskCode(code)
+		}
+		usedBy := co.UsedBy
+		if usedBy != "" {
+			usedBy = maskKey(usedBy)
+		}
+		mc := maskedCode{
+			ID:        co.ID,
+			Code:      code,
+			Amount:    co.Amount,
+			Used:      co.Used,
+			UsedBy:    usedBy,
+			CreatedAt: co.CreatedAt.Format("2006-01-02 15:04:05"),
+		}
+		if co.UsedAt != nil {
+			mc.UsedAt = co.UsedAt.Format("2006-01-02 15:04:05")
+		}
+		result[i] = mc
+	}
+	c.JSON(http.StatusOK, result)
 }
 
 // ── Admin: Stats ──────────────────────────────────────────────
@@ -260,4 +316,24 @@ func generateCode() string {
 		clean = clean[:16]
 	}
 	return "KG-" + strings.ToUpper(clean)
+}
+
+// maskKey: "kg-xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxx1234" -> "kg-****1234"
+func maskKey(key string) string {
+	if len(key) <= 7 {
+		return "****"
+	}
+	prefix := key[:3]
+	suffix := key[len(key)-4:]
+	return prefix + "****" + suffix
+}
+
+// maskCode: "KG-ABCDEF1234567890" -> "KG-****7890"
+func maskCode(code string) string {
+	if len(code) <= 7 {
+		return "****"
+	}
+	prefix := code[:3]
+	suffix := code[len(code)-4:]
+	return prefix + "****" + suffix
 }
