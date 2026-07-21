@@ -7,6 +7,10 @@
 [![SQLite](https://img.shields.io/badge/DB-SQLite-lightgrey.svg)](https://sqlite.org)
 [![Platform](https://img.shields.io/badge/platform-linux%20%7C%20docker-informational.svg)](#)
 
+<p align="center">
+  <img src="docs/keygate-demo.png" alt="KeyGate 真实运行 — AI 用 curl 创建带额度的 API key、列出（脱敏）、查统计，无需 Web UI" width="680">
+</p>
+
 极简 LLM API Key 分发与计费工具，专为 **AI 助手（Claude Code 等）管理**设计。无需 MySQL / Redis，单二进制部署，REST API 优先，20MB 内存。
 
 > 厌倦了 new-api / one-api 繁重的 Web UI 运维？KeyGate 让 AI 通过 curl 管理一切。
